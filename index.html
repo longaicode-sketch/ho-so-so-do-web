@@ -840,12 +840,12 @@ function menuDlg(){
   <div class="links" style="justify-content:flex-start"><button class="btn pri" id="bx">Tạo file sao lưu</button><button class="btn" id="bc">Chép chữ (không ảnh)</button><button class="btn" id="bi">Nhập từ file</button></div>
   <h3 style="margin-top:20px">Excel / CSV</h3><p style="font-size:14px;color:var(--mut)">File Excel có 3 trang: Hồ sơ, Việc phát sinh, Lần nộp. Sửa trong Excel rồi nhập lại được, thêm dòng mới để thêm hộ.</p>
   <div class="links" style="justify-content:flex-start"><button class="btn pri" id="xx">Xuất Excel</button><button class="btn" id="xc">Xuất CSV</button><button class="btn" id="xi">Nhập từ Excel/CSV</button></div>
-  <h3 style="margin-top:20px">Lưu trữ đám mây</h3><p style="font-size:14px;color:var(--mut)">Bấm “Tải file sao lưu” ở trên, bảng chia sẻ của điện thoại sẽ hiện ra: chọn Google Drive, Dropbox hoặc Zalo để cất file. Muốn khôi phục thì bấm “Nhập từ file”.</p><div hidden>
+  <h3 style="margin-top:20px">Lưu trữ đám mây</h3><p style="font-size:14px;color:var(--mut)">Dữ liệu đã tự đồng bộ lên tài khoản Google. Muốn cất thêm một bản sao lưu riêng thì dùng nút “Sao lưu lên Google Drive” ở mục Tài khoản đồng bộ bên dưới (mỗi ngày app cũng tự sao lưu một lần).</p><div hidden>
   <div class="links" style="justify-content:flex-start"><button class="btn" data-cb="drive">Sao lưu lên Google Drive</button><button class="btn" data-cb="dropbox">Sao lưu lên Dropbox</button><button class="btn ghost" id="dx">Lưu Excel lên Google Drive</button></div>
   <div class="links" style="justify-content:flex-start"><button class="btn ghost" data-cr="drive">Khôi phục từ Google Drive</button><button class="btn ghost" data-cr="dropbox">Khôi phục từ Dropbox</button></div>
   <label style="margin-top:10px">Tự sao lưu mỗi ngày khi mở app<select class="f" id="auto"><option value="">Tắt</option><option value="drive">Lên Google Drive</option><option value="dropbox">Lên Dropbox</option></select></label>
   <div id="clist"></div></div>
-  <h3 style="margin-top:20px">Tài khoản đồng bộ</h3><p style="font-size:14px;color:var(--mut)" id="acc"></p><div class="links" style="justify-content:flex-start"><button class="btn" id="dsy">Đẩy ảnh lên Drive ngay</button><button class="btn ghost" id="lgo">Đăng xuất</button></div>
+  <h3 style="margin-top:20px">Tài khoản đồng bộ</h3><p style="font-size:14px;color:var(--mut)" id="acc"></p><div class="links" style="justify-content:flex-start"><button class="btn pri" id="dbk">Sao lưu lên Google Drive</button><button class="btn" id="drs">Khôi phục từ Google Drive</button><button class="btn" id="dsy">Đẩy ảnh lên Drive ngay</button><button class="btn ghost" id="lgo">Đăng xuất</button></div><p id="dbm" style="font-size:14px;color:var(--mut)"></p><div id="dbl"></div>
   <h3 style="margin-top:20px">Mật khẩu mở app</h3><p style="font-size:14px;color:var(--mut)">App luôn hỏi mật khẩu mỗi lần mở, và tự khoá khi không dùng một lúc.</p>
   <div class="g"><label>Mật khẩu hiện tại<input class="f" id="po" type="password" autocomplete="current-password"></label><label>Mật khẩu mới (ít nhất 4 ký tự)<input class="f" id="pn" type="password" autocomplete="new-password"></label></div>
   <div class="links" style="justify-content:flex-start"><button class="btn sm" id="ps">Đổi mật khẩu</button><button class="btn sm" data-a="lock">Khoá app ngay</button></div>
@@ -865,7 +865,9 @@ function menuDlg(){
   $('#xc').onclick=()=>saveCsv(M).catch(e=>M('Chưa xuất được: '+(e&&e.message||e)));
   $('#xi').onclick=()=>$('#impx').click();
   $('#acc').textContent=EMAIL?('Đang đăng nhập: '+EMAIL+'. Hồ sơ: Firebase. Ảnh: thư mục “Hồ sơ sổ đỏ - ảnh” trong Google Drive.'):'';
-  $('#dsy').onclick=async()=>{$('#dsy').textContent='Đang đẩy…';try{const n=await pushFiles(true);$('#dsy').textContent='Đã đẩy '+n+' file'}catch(e){$('#dsy').textContent='Lỗi: '+(e&&e.message||e)}};
+  $('#dsy').onclick=async()=>{$('#dsy').textContent='Đang kiểm tra…';try{const n=await pushFiles(true);$('#dsy').textContent=n?('Đã đẩy thêm '+n+' ảnh'):'Ảnh đã lên Drive đủ'}catch(e){$('#dsy').textContent='Lỗi: '+(e&&e.message||e)}};
+  $('#dbk').onclick=async()=>{$('#dbm').textContent='Đang sao lưu lên Google Drive…';try{const nm=await driveBackup(true);$('#dbm').textContent='Đã sao lưu: '+nm+' (thư mục “Hồ sơ sổ đỏ - ảnh”).'}catch(e){$('#dbm').textContent='Chưa sao lưu được: '+(e&&e.message||e)}};
+  $('#drs').onclick=async()=>{$('#dbm').textContent='Đang tìm bản sao lưu…';try{const fo=await folderId(true);const r=await dfetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(`'${fo}' in parents and name contains 'HoSoSoDo-saoluu-' and trashed=false`)+'&orderBy=createdTime desc&pageSize=10&fields=files(id,name)',{},true);const fl=(await r.json()).files||[];if(!fl.length){$('#dbm').textContent='Chưa có bản sao lưu nào trên Drive.';return}$('#dbm').textContent='Chọn bản muốn khôi phục:';$('#dbl').innerHTML=fl.map(f=>`<button class="btn sm" data-rf=${esc(f.id)} style=margin:4px>${esc(f.name.replace('HoSoSoDo-saoluu-','').replace('.json',''))}</button>`).join('');$('#dbl').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>ask('Khôi phục từ bản '+b.textContent+'? Hồ sơ trùng mã sẽ bị thay bằng bản sao lưu.',async()=>{try{const d=await (await dfetch('https://www.googleapis.com/drive/v3/files/'+b.dataset.rf+'?alt=media',{},true)).json();if(d.tep)for(const [k,v] of Object.entries(d.tep))if(!tepMap.has(k)){tepMap.set(k,v);FB.setDoc(udoc('tep',k),v)}await restoreData(d,t=>note(t))}catch(e){note('Khôi phục chưa được: '+(e&&e.message||e))}}))}catch(e){$('#dbm').textContent='Chưa đọc được Drive: '+(e&&e.message||e)}};
   $('#lgo').onclick=()=>ask('Đăng xuất khỏi tài khoản Google trên máy này?',async()=>{try{if(FA)await FA.signOut()}catch{}await FB.signOut(fauth);try{sessionStorage.removeItem('hoso-dtok')}catch{}location.reload()});
   try{$('#auto').value=localStorage.getItem('hoso-auto-cloud')||''}catch{}
   $('#auto').onchange=e=>{try{localStorage.setItem('hoso-auto-cloud',e.target.value)}catch{}M(e.target.value?'Đã bật tự sao lưu lên '+CLOUD[e.target.value]+' (trên máy này).':'Đã tắt tự sao lưu.')};
@@ -1164,7 +1166,7 @@ async function cloudStart(){
   });
   // chuyển dữ liệu cũ của bản APK (lưu trong máy) lên tài khoản
   try{if(!localStorage.getItem('hoso-chuyen-'+UID)){const old=await tx('hoso','readonly',s=>s.getAll());let n=0;for(const h of old||[])if(h&&h.id&&!rows.has(h.id)){rows.set(h.id,h);store.put(h);n++}localStorage.setItem('hoso-chuyen-'+UID,'1');if(n)note('Đã chuyển '+n+' hồ sơ trong máy lên tài khoản.')}}catch{}
-  pushSoon();
+  pushSoon();setTimeout(autoDriveBackup,8000);
 }
 // --- Google Drive cho ảnh
 async function driveTok(interactive){
@@ -1202,6 +1204,13 @@ const loading=new Set();let rrT=null;
 function needFile(fid){if(loading.has(fid)||!UID)return;const m=tepMap.get(fid);if(!m||!m.d)return;loading.add(fid);
   (async()=>{try{const r=await dfetch('https://www.googleapis.com/drive/v3/files/'+m.d+'?alt=media',{},false);const b=await r.blob();await fput(fid,b);urls.set(fid,URL.createObjectURL(b));clearTimeout(rrT);rrT=setTimeout(()=>{if(openId)renderDet()},300)}
     catch(e){if(e&&e.code==='notok'&&!dWarn){dWarn=true;driveBanner()}loading.delete(fid)}})()}
+async function driveBackup(inter){
+  const fo=await folderId(inter);const d=new Date();const nm='HoSoSoDo-saoluu-'+todayStr()+'_'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+  const body=JSON.stringify({app:'ho-so-so-do',ngay:d.toISOString(),hoSo:[...rows.values()],tep:Object.fromEntries(tepMap)});
+  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:nm,parents:[fo],mimeType:'application/json'})],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));
+  await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd},inter);
+  try{localStorage.setItem('hoso-drive-bk-'+UID,String(Date.now()));localStorage.setItem('hoso-last-backup',todayStr())}catch{}return nm}
+async function autoDriveBackup(){try{const t=+localStorage.getItem('hoso-drive-bk-'+UID)||0;if(!rows.size||Date.now()-t<20*3600e3)return;await driveBackup(false);setSync('Đã tự sao lưu lên Google Drive')}catch(e){}}
 function driveBanner(){
   const n=$('#note');n.innerHTML='Cần kết nối Google Drive để đồng bộ ảnh. <button class="btn sm pri" id="dcn">Kết nối Drive</button>';n.style.display='block';
   $('#dcn').onclick=async()=>{try{await googleSignIn();note('');dWarn=false;loading.clear();pushFiles(true);if(openId)renderDet()}catch(e){note('Chưa kết nối được Drive: '+(e&&e.message||e))}};
