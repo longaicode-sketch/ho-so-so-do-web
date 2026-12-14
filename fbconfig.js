@@ -1,0 +1,1 @@
+window.FBCFG={apiKey:"AIzaSyCXmiD25_F8fpUpYgNc5rtNpUO-QvH927A",authDomain:"long-ai-4fcbd.firebaseapp.com",projectId:"long-ai-4fcbd",storageBucket:"long-ai-4fcbd.firebasestorage.app",messagingSenderId:"510138363839",appId:"1:510138363839:web:e879b13fc182fac50e7b0a"};
