@@ -159,6 +159,8 @@ textarea.f{min-height:80px;resize:vertical}
 .th.au{width:220px}.th.au audio{height:40px;margin-top:28px;padding:0}
 .th .nm{position:absolute;left:0;right:0;top:0;font-size:11px;padding:3px 30px 3px 6px;background:var(--pan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .th>button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;z-index:1}
+.th>button.shb{right:auto;left:4px;display:grid;place-items:center;padding:0}.th>button.shb svg{width:15px;height:15px}
+.th.au>button.shb{top:auto;bottom:4px}
 .add{width:96px;height:96px;border-radius:12px;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mut);cursor:pointer;padding:6px;background:var(--pan2);transition:border-color .15s,color .15s}
 .add:hover{border-color:var(--red);color:var(--red)}
 .add input{display:none}
@@ -456,7 +458,7 @@ const src=x=>x.fid?(urls.get(x.fid)||(needFile(x.fid),'')):x.id?'/_blob/'+encode
 function filesHtml(arr,path,acc='image/*,application/pdf,audio/*,video/*',lab='+ Ảnh / file / ghi âm'){
   return `<div class="files">${(arr||[]).map((x,i)=>{const t=x.type||'image/jpeg',s=esc(src(x)),nm=esc(x.name||'');
     const body=t.startsWith('image/')?`<img src="${s}" alt="${nm||'Ảnh'}" data-zoom="${path}|${i}" loading="lazy">`:t.startsWith('audio/')?`<div class="nm">${nm||'Ghi âm'}</div><audio controls preload="none" src="${s}"></audio>`:`<a href="${s}" target="_blank" rel="noopener">${t.includes('pdf')?'PDF':'File'}<br>${nm}</a>`;
-    return `<div class="th${t.startsWith('audio/')?' au':''}">${body}<button data-a="delf" data-p="${path}" data-i="${i}" aria-label="Xoá">×</button></div>`}).join('')}<label class="add">Chụp ảnh<input type="file" accept="image/*" capture="environment" data-up="${path}"></label><label class="add">${lab}<input type="file" accept="${acc}" multiple data-up="${path}"></label></div>`;
+    return `<div class="th${t.startsWith('audio/')?' au':''}">${body}<button data-a="delf" data-p="${path}" data-i="${i}" aria-label="Xoá">×</button><button class="shb" data-a="shf" data-p="${path}" data-i="${i}" aria-label="Chia sẻ" title="Chia sẻ">${SHI}</button></div>`}).join('')}<label class="add">Chụp ảnh<input type="file" accept="image/*" capture="environment" data-up="${path}"></label><label class="add">${lab}<input type="file" accept="${acc}" multiple data-up="${path}"></label></div>`;
 }
 const TD=[['','— Chọn —'],['chua','Chưa mời đo'],['moi','Đã mời, chờ đo'],['dado','Đã đo, chờ bản trích đo'],['xong','Đã có bản trích đo'],['khong','Không cần trích đo']];
 const tdWait=h=>h.tdTT==='moi'&&h.tdNgayDo;
@@ -639,6 +641,7 @@ document.addEventListener('click',e=>{
   else if(a==='close'){const id=openId;if(timers.has(id)){clearTimeout(timers.get(id));timers.delete(id);flush(id)}openId=null;renderDet();renderList()}
   else if(a==='addtask'&&h){h.viec=h.viec||[];h.viec.push({id:uid('v'),ngay:todayStr(),noiDung:'',canBo:h.canBo||'',sdt:h.sdtCB||'',han:'',xong:false});touch(h);renderDet();renderList();const ts=document.querySelectorAll('.task');ts[ts.length-1]?.scrollIntoView({block:'center'});ts[ts.length-1]?.querySelector('textarea')?.focus()}
   else if(a==='deltask'&&h){ask('Xoá việc phát sinh này?',()=>{h.viec.splice(+b.dataset.i,1);touch(h);renderDet();renderList()})}
+  else if(a==='shf'&&h){shareItem(getArr(h,b.dataset.p)?.[+b.dataset.i])}
   else if(a==='delf'&&h){ask('Xoá file này khỏi hồ sơ?',()=>{const arr=getArr(h,b.dataset.p);if(!arr)return;const x=arr.splice(+b.dataset.i,1)[0];touch(h);renderDet()})}
   else if(a==='tra'&&h)traDlg(h);
   else if(a==='bosung'&&h)bsDlg(h);
@@ -762,10 +765,24 @@ const ovl=$('#ovl');
 function closeOvl(){ovl.classList.remove('on');ovl.innerHTML=''}
 ovl.addEventListener('click',e=>{if(e.target===ovl)closeOvl()});
 function dlg(html){ovl.innerHTML=`<div class="dlg">${html}</div>`;ovl.classList.add('on')}
+const SHI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const EXT={'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','image/heic':'.heic','application/pdf':'.pdf','audio/webm':'.webm','audio/mp4':'.m4a','audio/mpeg':'.mp3','video/mp4':'.mp4'};
+function fileName(x,b){let n=(x&&x.name)||'';const t=(b&&b.type)||(x&&x.type)||'';if(!n){const h=rows.get(openId);n=((h&&h.chuHo)||'ho-so').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w]+/g,'-')+'-'+todayStr()}if(!/\.\w{2,5}$/.test(n))n+=EXT[t]||'';return n}
+async function shareBlob(nm,b){
+  if(SH&&FS){const du=await toData(b);await FS.writeFile({path:nm,data:du.slice(du.indexOf(',')+1),directory:'CACHE'});const {uri}=await FS.getUri({path:nm,directory:'CACHE'});try{await SH.share({title:nm,files:[uri],dialogTitle:'Chia sẻ'})}catch(e){if(!/cancel/i.test(String(e&&e.message||e)))throw e}return}
+  const f=new File([b],nm,{type:b.type||'application/octet-stream'});
+  if(navigator.canShare&&navigator.share){try{if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nm});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  if(typeof dl!=='undefined'&&dl&&dl.save){try{await dl.save({filename:nm,data:b});note('Trình xem này không mở được bảng chia sẻ, em đã tải file “'+nm+'” về máy để anh gửi đi.');return}catch{}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();a.remove();note('Đã tải “'+nm+'” về máy. Máy này không mở được bảng chia sẻ, anh gửi file đó qua Zalo hoặc email nhé.');
+}
+async function shareItem(x){if(!x)return;
+  try{const u=src(x);if(!u){note('Ảnh/file này đang tải về, anh thử lại sau vài giây.');return}
+    setSync('Đang chuẩn bị chia sẻ…');const b=await (await fetch(u)).blob();await shareBlob(fileName(x,b),b);setSync('')}
+  catch(e){note('Chưa chia sẻ được: '+(e&&e.message||e))}}
 function showImg(x,list){if(!x)return;
   list=list&&list.length?list:[x];let k=Math.max(0,list.indexOf(x));
   const V=document.createElement('div');V.id='zv';
-  V.innerHTML=`<div class="zst"><img alt="Ảnh giấy tờ" draggable="false"></div><div class="zbar"><button data-z="prev" aria-label="Ảnh trước">‹</button><span class="zn"></span><button data-z="next" aria-label="Ảnh sau">›</button><button data-z="out" aria-label="Thu nhỏ">−</button><button data-z="in" aria-label="Phóng to">+</button><button data-z="rot" aria-label="Xoay">⟳</button><button data-z="fit" aria-label="Vừa màn hình">1:1</button><button data-z="x" aria-label="Đóng">✕</button></div>`;
+  V.innerHTML=`<div class="zst"><img alt="Ảnh giấy tờ" draggable="false"></div><div class="zbar"><button data-z="prev" aria-label="Ảnh trước">‹</button><span class="zn"></span><button data-z="next" aria-label="Ảnh sau">›</button><button data-z="out" aria-label="Thu nhỏ">−</button><button data-z="in" aria-label="Phóng to">+</button><button data-z="rot" aria-label="Xoay">⟳</button><button data-z="fit" aria-label="Vừa màn hình">1:1</button><button data-z="share" aria-label="Chia sẻ" title="Chia sẻ">${SHI}</button><button data-z="x" aria-label="Đóng">✕</button></div>`;
   document.body.appendChild(V);const st=V.querySelector('.zst'),im=V.querySelector('img');
   let sc=1,tx=0,ty=0,rot=0;const P=new Map();let pinch=null,drag=null,lastTap=0;
   const apply=()=>{im.style.transform=`translate(${tx}px,${ty}px) scale(${sc}) rotate(${rot}deg)`};
@@ -776,7 +793,7 @@ function showImg(x,list){if(!x)return;
   const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='ArrowRight'){k=(k+1)%list.length;show()}else if(e.key==='ArrowLeft'){k=(k-1+list.length)%list.length;show()}else if(e.key==='+'||e.key==='='){zoomAt(sc*1.4,innerWidth/2,innerHeight/2)}else if(e.key==='-'){zoomAt(sc/1.4,innerWidth/2,innerHeight/2)}};
   document.addEventListener('keydown',kd,true);
   V.querySelector('.zbar').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;const z=b.dataset.z,cx=innerWidth/2,cy=innerHeight/2;
-    if(z==='x')close();else if(z==='in')zoomAt(sc*1.5,cx,cy);else if(z==='out')zoomAt(sc/1.5,cx,cy);else if(z==='fit'){sc=1;tx=0;ty=0;apply()}else if(z==='rot'){rot=(rot+90)%360;apply()}
+    if(z==='x')close();else if(z==='in')zoomAt(sc*1.5,cx,cy);else if(z==='out')zoomAt(sc/1.5,cx,cy);else if(z==='fit'){sc=1;tx=0;ty=0;apply()}else if(z==='rot'){rot=(rot+90)%360;apply()}else if(z==='share')shareItem(list[k]);
     else if(z==='next'){k=(k+1)%list.length;show()}else if(z==='prev'){k=(k-1+list.length)%list.length;show()}};
   st.addEventListener('wheel',e=>{e.preventDefault();zoomAt(sc*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false});
   st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
