@@ -246,6 +246,10 @@ header .btn.ghost{color:var(--ink);border-color:light-dark(#c7ccd3,#3d434b);back
 .dh .btn.nv span{white-space:nowrap}@media(max-width:360px){.dh .btn.nv span{font-size:12.5px}}
 .mapf{display:block;width:100%;height:260px;border:0;border-radius:12px;margin-top:10px;background:var(--pan2)}.mapf.big{height:min(52vh,420px)}
 .btn.mapb{background:#0f9d8a;color:#fff;border-color:#0f9d8a}
+.tgl{display:grid;gap:8px;margin:0 0 10px}.hint2{font-weight:400;color:var(--mut);font-size:12.5px}
+.subb{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;background:var(--pan)}.subb.ny{border-left:5px solid #f59e0b}.subb.thx{border-left:5px solid #0f9d8a}.lab.b{font-weight:700;color:var(--ink);margin-bottom:6px}
+.okbox{background:light-dark(#e8f7ef,#14301f);border:1px solid #9fd8b8;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13.5px}.errbox{background:light-dark(#fdecec,#3a1d1d);border:1px solid #f1a3a3;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13.5px;color:var(--red);font-weight:600}
+.mt.mi>input.f{padding-right:48px}.mt.mi>.mic{top:50%;bottom:auto;transform:translateY(-50%);width:36px;height:36px;right:5px}.mt.mi>.mic svg{width:18px;height:18px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -344,6 +348,13 @@ const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth
 const pd=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
 const diff=s=>{const d=pd(s);if(!d)return null;return Math.round((d-pd(todayStr()))/864e5)};
 const span=(a,b)=>{const x=pd(a),y=pd(b);return x&&y?Math.round((y-x)/864e5):null};
+const addD=(s,n)=>{const d=pd(s);if(!d)return '';d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const NY_LOAI=['chua-so','thua-ke'];
+const jobLoai=h=>h.__job?((h.loaiThem||[])[h.__job-1]||{}).loai:h.loai;
+const nyCan=h=>(h.nyOn===undefined||h.nyOn===null||h.nyOn==='')?NY_LOAI.includes(jobLoai(h)):!!h.nyOn;
+const thueCan=h=>(h.coThue===undefined||h.coThue===null||h.coThue==='')?true:!!h.coThue;
+const nyEnd=h=>h.nyKT||(h.nyBD?addD(h.nyBD,15):'');
+const thueHan=h=>h.tbThueHan||(h.tbThueNgay?addD(h.tbThueNgay,30):'');
 const vn=s=>{const d=pd(s);return d?pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear():'—'};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const zphone=s=>String(s||'').replace(/[^\d+]/g,'').replace(/^\+?84/,'0');
@@ -358,7 +369,7 @@ const no=h=>tong(h)-pshDa(h)-num(h.daThu);
 const moneyHtml=h=>{const n=no(h),da=pshDa(h);return `<span>Tiền công${(h.loaiThem||[]).length?' ('+((h.loaiThem.length)+1)+' việc)':''}: <b>${money(tienCong(h))}</b></span><span>Phát sinh: <b>${money(psh(h))}</b>${da?` (đã trả ngay ${money(da)}, chưa trả ${money(psh(h)-da)})`:''}</span><span>Tổng chủ nhà trả: <b>${money(tong(h))}</b></span><span class="${n>0?'no':''}">${n<0?'Thu thừa':'Còn nợ'}: <b>${money(Math.abs(n))}</b></span>`};
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
-const NOPF=['trangThai','ngayNop','ngayHen','ngayCoSo','noiNop','soBN','canBo','sdtCB','lichSuHen','bienNhan','boSung','lanNop'];
+const NOPF=['trangThai','ngayNop','ngayHen','ngayCoSo','noiNop','soBN','canBo','sdtCB','lichSuHen','bienNhan','boSung','lanNop','nyOn','nyBD','nyKT','nyXong','nyFiles','coThue','tbThueNgay','tbThueHan','tbThueFiles','dongThueNgay','dongThueFiles'];
 let jobIdx=0;
 function jobAt(h,k){if(!h||!k)return h;const J=(h.loaiThem||[])[k-1];if(!J)return h;if(!J.trangThai)J.trangThai='chuan';
   return new Proxy(h,{get:(t,p)=>p==='__job'?k:p==='__raw'?t:NOPF.includes(p)?J[p]:t[p],set:(t,p,v)=>{(NOPF.includes(p)?J:t)[p]=v;return true}})}
@@ -377,21 +388,29 @@ function info1(h){
   for(const t of h.viec||[]){if(t.xong||!t.han)continue;const x=diff(t.han);if(x!==null&&(dT===null||x<dT)){dT=x;tName=t.noiDung}}
   for(const x of h.boSung||[]){if(x.ngayXong||!x.han)continue;const y=diff(x.han);if(y!==null&&(dT===null||y<dT)){dT=y;tName='hạn bổ sung hồ sơ'}}
   if(tdWait(h)){const x=diff(h.tdNgayDo);if(x!==null&&(dT===null||x<dT)){dT=x;tName='hẹn trích đo'}}
+  if(ACTIVE.includes(h.trangThai)){
+    if(thueCan(h)&&h.tbThueNgay&&!h.dongThueNgay){const x=diff(thueHan(h));if(x!==null&&(dT===null||x<dT)){dT=x;tName='hạn nộp thuế'}}
+    if(nyCan(h)&&h.nyBD&&!h.nyXong){const x=diff(nyEnd(h));if(x!==null&&(dT===null||x<dT)){dT=x;tName='hết niêm yết'}}}
   let d=dH,src='hen';if(dT!==null&&(d===null||dT<d)){d=dT;src='viec'}
   const isTra=h.trangThai==='tra'||(h.trangThai==='bosung'&&!h.ngayNop&&(h.lanNop||[]).length);
   if(d===null)return{lv:ACTIVE.includes(h.trangThai)&&!isTra?'xa':'cho',txt:isTra?'Bị trả, chờ nộp lại lần '+lanCur(h):h.trangThai==='bosung'?'Tạm dừng, đang bổ sung':ACTIVE.includes(h.trangThai)?'Chưa nhập ngày hẹn':'Chưa nộp',d:null};
-  const lv=d<0?'qua':d<=7?'sap':'xa',what=src==='hen'?'hẹn':tName==='hẹn trích đo'?'hẹn đo':'hạn việc';
-  const txt=d<0?`Quá ${what} ${-d} ngày`:d===0?`Hôm nay đến ${what}`:`Còn ${d} ngày${src==='viec'?(tName==='hẹn trích đo'?' (đo)':' (việc)'):''}`;
+  const lv=d<0?'qua':d<=7?'sap':'xa',what=src==='hen'?'hẹn':tName==='hẹn trích đo'?'hẹn đo':tName==='hạn nộp thuế'?'hạn nộp thuế':tName==='hết niêm yết'?'ngày hết niêm yết':'hạn việc';
+  const txt=tName==='hết niêm yết'&&src==='viec'?(d<=0?'Đủ 15 ngày niêm yết, lấy biên bản':`Đang niêm yết, còn ${d} ngày`):d<0?`Quá ${what} ${-d} ngày`:d===0?`Hôm nay đến ${what}`:`Còn ${d} ngày${src==='viec'?(tName==='hẹn trích đo'?' (đo)':tName==='hạn nộp thuế'?' (thuế)':' (việc)'):''}`;
   return{lv,txt,d,src,tName};
 }
 function setSync(t){$('#sync').textContent=t}
 function note(t){const n=$('#note');n.textContent=t;n.style.display=t?'block':'none'}
 
+function nyThueRemind(o,pre,items){
+  if(thueCan(o)&&o.tbThueNgay&&!o.dongThueNgay){const d=diff(thueHan(o));if(d!==null&&(d<0||[0,1,3,7].includes(d)))items.push([d,o.__raw||o,pre+(d<0?`quá hạn nộp thuế ${-d} ngày`:d?`còn ${d} ngày đến hạn nộp thuế`:'hôm nay là hạn nộp thuế')])}
+  if(nyCan(o)&&o.nyBD&&!o.nyXong){const d=diff(nyEnd(o));if(d!==null&&d<=1)items.push([d,o.__raw||o,pre+(d<=0?'đã đủ 15 ngày niêm yết, lấy biên bản kết thúc niêm yết':'mai hết niêm yết 15 ngày')])}
+}
 function renderRemind(){
   const items=[];
-  rows.forEach(h=>{(h.loaiThem||[]).forEach((J,i)=>{const o=jobAt(h,i+1);if(ACTIVE.includes(o.trangThai)&&o.ngayHen){const d=diff(o.ngayHen);if(d<0||[0,1,3].includes(d))items.push([d,h,`việc ${i+2}: ${d<0?'quá hẹn lấy sổ '+(-d)+' ngày':d?'còn '+d+' ngày đến hẹn':'hôm nay đến hẹn'}`])}for(const x of o.boSung||[]){if(x.ngayXong||!x.han)continue;const d=diff(x.han);if(d<0||[0,1,3].includes(d))items.push([d,h,`việc ${i+2}: hạn bổ sung ${d<0?'quá '+(-d)+' ngày':d?'còn '+d+' ngày':'hôm nay'}`])}});
+  rows.forEach(h=>{(h.loaiThem||[]).forEach((J,i)=>{const o=jobAt(h,i+1);if(ACTIVE.includes(o.trangThai)&&o.ngayHen){const d=diff(o.ngayHen);if(d<0||[0,1,3].includes(d))items.push([d,h,`việc ${i+2}: ${d<0?'quá hẹn lấy sổ '+(-d)+' ngày':d?'còn '+d+' ngày đến hẹn':'hôm nay đến hẹn'}`])}for(const x of o.boSung||[]){if(x.ngayXong||!x.han)continue;const d=diff(x.han);if(d<0||[0,1,3].includes(d))items.push([d,h,`việc ${i+2}: hạn bổ sung ${d<0?'quá '+(-d)+' ngày':d?'còn '+d+' ngày':'hôm nay'}`])}if(!DONE.includes(o.trangThai))nyThueRemind(o,'việc '+(i+2)+': ',items)});
     if(DONE.includes(h.trangThai))return;
     if(ACTIVE.includes(h.trangThai)&&h.ngayHen){const d=diff(h.ngayHen);if(d<0)items.push([d,h,`quá hẹn lấy sổ ${-d} ngày`]);else if([0,1,3].includes(d))items.push([d,h,d?`còn ${d} ngày đến hẹn lấy sổ`:'hôm nay đến hẹn lấy sổ'])}
+    nyThueRemind(h,'',items);
     if(tdWait(h)){const d=diff(h.tdNgayDo);if(d<0||[0,1,3].includes(d))items.push([d,h,d<0?`hẹn trích đo đã qua ${-d} ngày, chưa cập nhật kết quả`:d?`còn ${d} ngày đến hẹn trích đo`:'hôm nay đo đạc'])}
     for(const x of h.boSung||[]){if(x.ngayXong||!x.han)continue;const d=diff(x.han);if(d<0||[0,1,3].includes(d))items.push([d,h,`hạn nộp bổ sung hồ sơ ${d<0?'đã quá '+(-d)+' ngày':d?'còn '+d+' ngày':'là hôm nay'}`])}
     for(const t of h.viec||[]){if(t.xong||!t.han)continue;const d=diff(t.han);if(d<0||[0,1,3].includes(d))items.push([d,h,`việc “${t.noiDung||'phát sinh'}” ${d<0?'quá hạn '+(-d)+' ngày':d?'còn '+d+' ngày':'đến hạn hôm nay'}`])}});
@@ -472,10 +491,29 @@ function tdChua(h){return ['chua','moi','dado'].includes(h.tdTT)&&(h.ngayNop||['
 function tdWarnHtml(h){return tdChua(h)?`<div class="warnbox">Chưa có bản trích đo (đang: ${esc((TD.find(x=>x[0]===h.tdTT)||['',''])[1]||'chưa chọn')}). Thường phải có trích đo rồi mới nộp lần 1. Nếu hồ sơ này không cần đo, chọn “Không cần trích đo” ở mục Trích đo.</div>`:''}
 function refreshStep(h){const a=document.getElementById('steps');if(a)a.outerHTML=stepHtml(h);const b=document.getElementById('tdWarn');if(b)b.innerHTML=tdWarnHtml(h)}
 function stepHtml(h){
-  const tt=h.trangThai||'chuan',tdOk=['xong','khong'].includes(h.tdTT),tdGo=['moi','dado'].includes(h.tdTT),nop=['nop','bosung','thue'].includes(tt);
-  let cur=0;if(tt==='giao')cur=5;else if(tt==='coSo')cur=4;else if(nop||tt==='tra')cur=3;else if(tdOk)cur=3;else if(tdGo||h.tdTT==='chua')cur=2;else cur=1;
-  const L=['Chuẩn bị giấy tờ',h.tdTT==='khong'?'Trích đo (không cần)':'Trích đo','Nộp hồ sơ lần '+lanCur(h),'Có sổ','Giao sổ'];
-  return `<div class="steps" id="steps">${L.map((x,i)=>{const n=i+1,c=n<cur||cur===5&&n===5||(n===2&&tdOk)?'ok':n===cur?'on':'';return `<div class="st ${c}"><b>${c==='ok'?'✓':n}</b><span>${esc(x)}</span></div>`}).join('<i></i>')}</div>`}
+  const tt=h.trangThai||'chuan',tdOk=['xong','khong'].includes(h.tdTT),tdGo=['moi','dado'].includes(h.tdTT),nop=['nop','bosung','thue'].includes(tt),ny=nyCan(h),th=thueCan(h);
+  const S=[['gt','Chuẩn bị giấy tờ'],['td',h.tdTT==='khong'?'Trích đo (không cần)':'Trích đo'],['nop','Nộp hồ sơ lần '+lanCur(h)]];
+  if(ny)S.push(['ny','Niêm yết xã 15 ngày']);if(th)S.push(['th',h.dongThueNgay?'Đã đóng thuế':h.tbThueNgay?'Chờ đóng thuế':'Thông báo thuế']);S.push(['so','Có sổ'],['giao','Giao sổ']);
+  const ix=k=>S.findIndex(x=>x[0]===k);let ci;
+  if(tt==='giao')ci=S.length;else if(tt==='coSo')ci=ix('giao');
+  else if(nop){ci=ix('nop');if(ny&&h.nyBD)ci=ix('ny');if(ny&&(h.nyXong||(h.nyBD&&diff(nyEnd(h))<0)))ci=ix('ny')+1;if(th&&h.tbThueNgay)ci=Math.max(ci,ix('th'));if(th&&h.dongThueNgay)ci=Math.max(ci,ix('th')+1)}
+  else if(tt==='tra'||tdOk)ci=ix('nop');else if(tdGo||h.tdTT==='chua')ci=1;else ci=0;
+  return `<div class="steps" id="steps">${S.map(([k,x],i)=>{const c=i<ci||(k==='td'&&tdOk)?'ok':i===ci?'on':'';return `<div class="st ${c}"><b>${c==='ok'?'✓':i+1}</b><span>${esc(x)}</span></div>`}).join('<i></i>')}</div>`}
+function nyThueHtml(h){
+  const ny=nyCan(h),th=thueCan(h),jn=(h.loaiThem||[]).length?' · '+esc(jobName(h,h.__job||0)):'';
+  let nyS='',thS='';
+  if(ny&&h.nyBD){const e=nyEnd(h),d=diff(e);nyS=h.nyXong?`<div class="okbox">Đã kết thúc niêm yết ngày ${vn(h.nyXong)}.</div>`:d>0?`<div class="warnbox">Đang niêm yết, còn ${d} ngày (hết ngày ${vn(e)}).</div>`:`<div class="warnbox">Đã đủ 15 ngày niêm yết (từ ${vn(e)}). Anh lấy biên bản kết thúc niêm yết và ghi ngày ở trên.</div>`}
+  if(th&&h.tbThueNgay){const e=thueHan(h),d=diff(e);thS=h.dongThueNgay?`<div class="okbox">Đã đóng thuế xong ngày ${vn(h.dongThueNgay)}.</div>`:d<0?`<div class="errbox">Quá hạn nộp thuế ${-d} ngày (hạn ${vn(e)}). Báo chủ hộ nộp ngay để tránh bị phạt chậm nộp.</div>`:`<div class="warnbox">Chờ chủ hộ đóng thuế: còn ${d} ngày (hạn ${vn(e)}).</div>`}
+  return `<div class="sec" id="nyth"><h3><i class="ic c5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h12l4 4v14H4z"/><path d="M8 11h8M8 15h8M8 7h4"/></svg></i>Niêm yết và thuế${jn}</h3>
+   <div class="tgl"><label class="chk"><input type="checkbox" data-fb="nyOn"${ny?' checked':''}> Phải niêm yết công khai 15 ngày tại xã <span class="hint2">(tự bật cho cấp lần đầu và thừa kế)</span></label>
+   <label class="chk"><input type="checkbox" data-fb="coThue"${th?' checked':''}> Có thông báo thuế, phải đóng thuế trước khi ra sổ</label></div>
+   ${ny?`<div class="subb ny"><div class="lab b">Niêm yết tại UBND xã (15 ngày)</div><div class="g">${fld('nyBD','Ngày bắt đầu niêm yết',h.nyBD,'date')}${fld('nyKT','Ngày kết thúc (tự tính +15 ngày)',nyEnd(h),'date')}${fld('nyXong','Ngày có biên bản kết thúc niêm yết',h.nyXong,'date')}</div>${nyS}
+   <div class="lab">Thông báo niêm yết, ảnh chụp bảng niêm yết, biên bản kết thúc</div>${filesHtml(h.nyFiles,'nyFiles')}</div>`:''}
+   ${th?`<div class="subb thx"><div class="lab b">1. Nhận thông báo thuế</div><div class="g">${fld('tbThueNgay','Ngày nhận thông báo thuế',h.tbThueNgay,'date')}${fld('tbThueHan','Hạn nộp thuế (tự tính +30 ngày)',thueHan(h),'date')}</div>
+   <div class="lab">Ảnh / file thông báo thuế</div>${filesHtml(h.tbThueFiles,'tbThueFiles')}
+   <div class="lab b" style="margin-top:12px">2. Xác nhận đã đóng thuế xong</div><div class="g">${fld('dongThueNgay','Ngày đóng thuế xong',h.dongThueNgay,'date')}</div>${thS}
+   <div class="lab">Biên lai, giấy nộp tiền vào ngân sách</div>${filesHtml(h.dongThueFiles,'dongThueFiles')}<p class="hint" style="margin:6px 0 0">Số tiền thuế ghi ở mục Chi phí (ô Thuế). Ghi ngày đóng thuế thì app tự tích “Đã trả” cho ô Thuế.</p></div>`:''}
+  </div>`}
 const lanCur=h=>(h.lanNop||[]).length+1;
 const firstNop=h=>{const d=[...(h.lanNop||[]).map(x=>x.ngayNop),h.ngayNop].filter(Boolean).sort();return d[0]||''};
 const lyDoTra=h=>(h.lanNop||[]).map((x,i)=>'Lần '+(i+1)+': '+(x.lyDo||'không ghi')).join('; ');
@@ -589,6 +627,7 @@ function renderDet(){
    ${(h.boSung||[]).length?`<div class="lab" style="font-weight:700;color:var(--ink);margin:14px 0 6px">Tạm dừng, bổ sung trong lần ${lanCur(h)}</div><div id="bss">${h.boSung.map(bsHtml).join('')}</div>`:''}
    <div class="links"><button class="btn sm amb" data-a="bosung">Tạm dừng, yêu cầu bổ sung</button><button class="btn red sm" data-a="tra">Bị trả, chuyển sang nộp lần ${lanCur(h)+1}</button></div></div>
    <div class="links" style="margin-top:6px"><button class="btn sm ghost" data-a="addlan">+ Ghi thêm một lần nộp cũ (nhập bù)</button></div></div>
+  ${nyThueHtml(h)}
   <div class="sec"><h3><i class="ic c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i>Việc phát sinh <span style="font-weight:500;color:var(--mut)">(${(h.viec||[]).length})</span></h3><div id="tasks">${(h.viec||[]).map(taskHtml).join('')||'<p style="color:var(--mut);margin:0 0 10px">Chưa có việc phát sinh.</p>'}</div><button class="btn" data-a="addtask">+ Thêm việc phát sinh</button></div>
   <div class="sec"><h3><i class="ic c8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2M2 10h20M6 6l9-3 2 3"/></svg></i>Chi phí</h3><div class="lab" style="font-weight:700;color:var(--ink);margin-bottom:6px">Tiền công</div><div class="g">${(h.loaiThem||[]).length?mny('phiDV','Tiền công việc 1'+(TT.find(x=>x[0]===h.loai)?.[0]?': '+TT.find(x=>x[0]===h.loai)[1]:''),h.phiDV)+h.loaiThem.map((x,i)=>`<label>Tiền công việc ${i+2}${x.loai?': '+esc((TT.find(y=>y[0]===x.loai)||['',''])[1]):''}<input class="f" data-lt="${i}" data-k="phi" data-money="1" inputmode="numeric" value="${num(x.phi)?num(x.phi).toLocaleString('vi-VN'):''}"></label>`).join(''):mny('phiDV','Phí dịch vụ thoả thuận (tiền công)',h.phiDV)}</div>${(h.loaiThem||[]).length?`<p class="hint" style="margin:6px 0 0">Mỗi việc ghi tiền công riêng, app cộng lại thành tổng tiền công. Các khoản phát sinh bên dưới vẫn do chủ nhà trả như cũ.</p>`:''}
    <div class="lab" style="font-weight:700;color:var(--ink);margin:14px 0 6px">Chi phí phát sinh, chủ nhà trả thêm</div><p class="hint">Khoản nào đã trả luôn trong lúc làm thì tích “Đã trả”, app không tính vào tiền còn nợ. Không tích là chưa trả.</p><div class="g">${mnyT('lePhi','Lệ phí nhà nước',h)}${mnyT('thue','Thuế (TNCN, trước bạ…)',h)}${mnyT('phiTD','Phí trích đo',h)}${mnyT('chiKhac','Chi phí phát sinh khác',h)}${fld('chiKhacGhi','Nội dung chi phí khác',h.chiKhacGhi)}${num(h.chiHo)?mnyT('chiHo','Chi hộ (số cũ)',h):''}</div>
@@ -684,8 +723,15 @@ $('#det').addEventListener('input',e=>{
     if(t.dataset.f==='tdTT'){if(t.value==='xong'&&!h.tdNgayXong)h.tdNgayXong=todayStr();renderDet();renderList();return}
     if(t.dataset.f==='tdNgayXong'&&t.value&&h.tdTT!=='xong'){h.tdTT='xong';renderDet();renderList();return}
     if(t.dataset.f==='tdNgayDo'&&h.tdTT!=='moi'&&t.value){h.tdTT='moi';const c=document.querySelector('[data-f=tdTT]');if(c)c.value='moi'}
+    if(['nyBD','nyKT','nyXong','tbThueNgay','tbThueHan','dongThueNgay'].includes(t.dataset.f)){
+      if(t.dataset.f==='tbThueNgay'&&v&&!h.dongThueNgay&&['nop','bosung'].includes(h.trangThai)){h.trangThai='thue';setSync('Đã chuyển trạng thái sang “Chờ nộp thuế”')}
+      if(t.dataset.f==='dongThueNgay'&&v){if(h.trangThai==='thue'){h.trangThai='nop';setSync('Đã đóng thuế, chuyển lại “Đã nộp, chờ trả kết quả”')}if(num(h.thue)&&!h.tThue)h.tThue=true}
+      if(t.dataset.f==='dongThueNgay'&&!v&&h.tbThueNgay&&h.trangThai==='nop')h.trangThai='thue';
+      if(t.dataset.f==='nyKT'&&v===addD(h.nyBD,15))h.nyKT='';if(t.dataset.f==='tbThueHan'&&v===addD(h.tbThueNgay,30))h.tbThueHan='';
+      clearTimeout(window.__nyT);window.__nyT=setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.classList&&ae.classList.contains('dtx')&&ae.closest('#nyth')){window.__nyP=true;return}window.__nyP=false;const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y},250);renderList();return}
     if(t.dataset.f==='trangThai'&&DONE.includes(v)&&!h.ngayCoSo){h.ngayCoSo=todayStr();const c=document.querySelector('[data-f=ngayCoSo]');if(c){c.value=h.ngayCoSo;syncDt(c)}}
     refreshStep(h);refreshDue();renderList();return}
+  if(t.dataset.fb){h[t.dataset.fb]=t.checked;touch(h);const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y;renderList();return}
   if(t.dataset.pf){h[t.dataset.pf]=t.checked;touch(h);t.parentNode.classList.toggle('on',t.checked);refreshDue();renderList();return}
   if(t.dataset.ck){h.ck={...(h.ck||{}),[t.dataset.ck]:t.checked};if(!t.checked)delete h.ck[t.dataset.ck];touch(h);$('#ckBox').innerHTML=ckHtml(h);return}
   if(t.dataset.bf){const box=t.closest('[data-bi]'),bi=+box.dataset.bi,x=(h.boSung||[])[bi];if(!x)return;x[t.dataset.bf]=t.value;touch(h);
@@ -696,6 +742,7 @@ $('#det').addEventListener('input',e=>{
   if(t.dataset.tf){const box=t.closest('[data-ti]'),i=+box.dataset.ti,v=h.viec[i];if(!v)return;v[t.dataset.tf]=t.type==='checkbox'?t.checked:t.value;touch(h);renderList();refreshDue();
     if(t.type==='checkbox'||t.dataset.tf==='han')box.outerHTML=taskHtml(v,i)}
 });
+$('#det').addEventListener('focusout',e=>{if(window.__nyP&&e.target.closest&&e.target.closest('#nyth')){window.__nyP=false;setTimeout(()=>{const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y},120)}});
 $('#det').addEventListener('change',e=>{
   const t=e.target,h=jv(rows.get(openId));if(!h)return;
   if(t.dataset.f==='ngayHen'){const nv=t.value;if(henPrev&&nv&&henPrev!==nv){h.lichSuHen=[...(h.lichSuHen||[]),{tu:henPrev,den:nv,luc:new Date().toISOString()}];touch(h);henPrev=nv;renderDet()}else henPrev=nv;return}
@@ -737,8 +784,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#ovl').classL
 // --- dictation
 let micOn=false;
 async function micClick(b){
-  const ta=b.parentElement.querySelector('textarea');
-  if(!SR){note('Máy này chưa hỗ trợ nhập giọng nói trong app. Chạm vào ô ghi chú rồi bấm micro trên bàn phím để nói.');ta&&ta.focus();return}
+  const ta=b.parentElement.querySelector('textarea,input');
+  if(!SR){const W=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!W){note('Máy này chưa hỗ trợ nhập giọng nói trong app. Chạm vào ô rồi bấm micro trên bàn phím để nói.');ta&&ta.focus();return}
+    if(window.__rec){try{window.__rec.stop()}catch{}if(window.__recB===b)return}
+    const r=new W();r.lang='vi-VN';r.interimResults=false;r.maxAlternatives=1;window.__rec=r;window.__recB=b;b.classList.add('on');
+    r.onresult=e=>{const t=e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;if(t)micPut(ta,t)};
+    r.onerror=e=>{if(e.error==='not-allowed')note('Trình duyệt chưa cho dùng micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, bật Micro rồi thử lại.');else if(e.error!=='no-speech'&&e.error!=='aborted')note('Chưa nghe rõ ('+e.error+'), anh thử nói lại.')};
+    r.onend=()=>{b.classList.remove('on');if(window.__rec===r)window.__rec=null};
+    try{r.start()}catch(e){b.classList.remove('on');note('Không bật được micro: '+(e&&e.message||e))}
+    return}
   try{
     const a=await SR.available();if(!a.available){note('Điện thoại chưa có dịch vụ nhận giọng nói của Google. Hãy cài hoặc bật ứng dụng Google, hoặc dùng micro trên bàn phím.');return}
     let p=await SR.checkPermissions();if(p.speechRecognition!=='granted')p=await SR.requestPermissions();
@@ -746,12 +801,50 @@ async function micClick(b){
     micOn=true;b.classList.add('on');
     const r=await SR.start({language:'vi-VN',maxResults:1,prompt:'Mời anh nói nội dung cần ghi',partialResults:false,popup:true});
     const t=r&&r.matches&&r.matches[0];
-    if(t&&ta){ta.value=ta.value?ta.value.replace(/\s*$/,' ')+t:t;ta.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(t&&ta)micPut(ta,t);
   }catch(e){const m=String(e&&e.message||e);if(!/no match|cancel/i.test(m))note('Chưa nghe rõ, anh thử nói lại: '+m)}
   finally{micOn=false;b.classList.remove('on')}
 }
 
 
+// --- nhập bằng giọng nói cho mọi ô
+const VD={'không':0,'linh':null,'một':1,'mốt':1,'hai':2,'ba':3,'bốn':4,'tư':4,'năm':5,'lăm':5,'nhăm':5,'sáu':6,'bảy':7,'bẩy':7,'tám':8,'chín':9};
+function viNum(t){
+  const tk=String(t).toLowerCase().replace(/vn[dđ]|đồng|\bđ\b/g,' ').match(/\d[\d.,]*|[^\s\d.,]+/g)||[];
+  let tot=0,sm=0,last=0,lu=0,any=false,after=0;
+  for(const w of tk){
+    if(/^\d/.test(w)){let x=w.replace(/[.,]$/,'');x=/^\d{1,3}([.,]\d{3})+$/.test(x)?x.replace(/[.,]/g,''):x.replace(',','.');const v=parseFloat(x);if(isNaN(v))continue;any=true;sm+=v;last=v<10&&Number.isInteger(v)?v:0;after++;continue}
+    if(w in VD){if(VD[w]===null)continue;any=true;sm+=VD[w];last=VD[w];after++;continue}
+    if(w==='mười'){any=true;sm+=10;last=0;after++;continue}
+    if(w==='mươi'){sm=sm-last+last*10;last=0;continue}
+    if(w==='trăm'){sm=sm-last+(last||1)*100;last=0;continue}
+    const u=/^(nghìn|ngàn|k)$/.test(w)?1e3:w==='triệu'?1e6:/^(tỷ|tỉ)$/.test(w)?1e9:0;
+    if(u){any=true;tot+=(sm||1)*u;lu=u;sm=0;last=0;after=0;continue}
+    if(w==='rưỡi'&&lu){tot+=lu/2;continue}
+  }
+  if(!any)return null;
+  if(lu>=1e3&&sm>0&&sm<10&&after===1)sm=sm*lu/10;
+  return Math.round(tot+sm);
+}
+function viDigits(t,dec){let x=' '+String(t).toLowerCase()+' ';for(const [w,v] of Object.entries(VD))if(v!==null)x=x.replace(new RegExp('(?<=\\s)'+w+'(?=\\s)','g'),v);x=x.replace(/phẩy|chấm/g,',');return x.replace(dec?/[^\d,]/g:/[^\d+]/g,'')}
+function micPut(el,t){
+  t=String(t||'').trim();if(!t||!el)return;
+  if(el.tagName==='TEXTAREA'||(!el.dataset.money&&!/numeric|tel|decimal/.test(el.inputMode||'')&&el.type!=='tel')){el.value=el.value?el.value.replace(/\s*$/,' ')+t:t}
+  else if(el.dataset.money){const n=viNum(t);if(n===null){note('Em chưa hiểu số tiền “'+t+'”, anh nói lại kiểu “năm triệu hai trăm nghìn” nhé.');return}el.value=n.toLocaleString('vi-VN')}
+  else{const dec=el.inputMode==='decimal';const n=dec&&/trăm|mươi|mười|nghìn|ngàn/.test(t)?viNum(t):null;const v=n!==null?String(n):viDigits(t,dec);if(!v){note('Em chưa nghe ra số trong “'+t+'”.');return}el.value=v}
+  el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function addMics(root){
+  if(!root)return;
+  root.querySelectorAll('input.f').forEach(i=>{
+    if(i.classList.contains('dtx')||i.readOnly||i.hidden||i.closest('.mt'))return;
+    const ty=(i.getAttribute('type')||'text').toLowerCase();if(!['text','tel','search'].includes(ty))return;
+    const w=document.createElement('div');w.className='mt mi';i.parentNode.insertBefore(w,i);w.appendChild(i);
+    const b=document.createElement('button');b.type='button';b.className='mic';b.setAttribute('data-mic','');b.setAttribute('aria-label','Nói để nhập');b.title='Nói để nhập chữ';b.innerHTML=MIC;w.appendChild(b);
+  });
+}
+
+{let mq=false;new MutationObserver(()=>{if(mq)return;mq=true;queueMicrotask(()=>{mq=false;addMics($('#det'))})}).observe($('#det'),{childList:true,subtree:true})}
 // --- bản đồ thửa đất
 const MAPI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const GPSI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>';
@@ -826,7 +919,7 @@ $('#qrf').addEventListener('change',async e=>{
 const ovl=$('#ovl');
 function closeOvl(){ovl.classList.remove('on');ovl.innerHTML=''}
 ovl.addEventListener('click',e=>{if(e.target===ovl)closeOvl()});
-function dlg(html){ovl.innerHTML=`<div class="dlg">${html}</div>`;ovl.classList.add('on')}
+function dlg(html){ovl.innerHTML=`<div class="dlg">${html}</div>`;ovl.classList.add('on');addMics(ovl)}
 const SHI='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
 const EXT={'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','image/heic':'.heic','application/pdf':'.pdf','audio/webm':'.webm','audio/mp4':'.m4a','audio/mpeg':'.mp3','video/mp4':'.mp4'};
 function fileName(x,b){let n=(x&&x.name)||'';const t=(b&&b.type)||(x&&x.type)||'';if(!n){const h=rows.get(openId);n=((h&&h.chuHo)||'ho-so').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w]+/g,'-')+'-'+todayStr()}if(!/\.\w{2,5}$/.test(n))n+=EXT[t]||'';return n}
@@ -973,7 +1066,7 @@ function menuDlg(){
   <p id="bm" style="font-size:14px;margin-top:10px;color:var(--mut)"></p><div class="links"><button class="btn ghost" data-a="x">Đóng</button></div>`);
   const json=()=>JSON.stringify({app:'ho-so-so-do',ngay:new Date().toISOString(),hoSo:[...rows.values()]});
   const fullJson=async()=>{const files={},cp=JSON.parse(JSON.stringify([...rows.values()]));const conv=async arr=>{for(const x of arr||[]){if(!x.id)continue;try{const r=await fetch('/_blob/'+encodeURIComponent(x.id));if(!r.ok)continue;files[x.id]=await toData(await r.blob());x.fid=x.id}catch{}}};
-    for(const h of cp){for(const k of ['cccd','giayTo','bienNhan','soMoi','dinhKem','tdFiles','tdDon','tdKQ','scanNop'])await conv(h[k]);for(const a of Object.values(h.ckFiles||{}))await conv(a);for(const t of h.viec||[])await conv(t.files);for(const x of h.lanNop||[]){await conv(x.files);await conv(x.traFiles);for(const y of x.boSung||[])await conv(y.files)}for(const y of h.boSung||[])await conv(y.files);for(const J of h.loaiThem||[]){await conv(J.bienNhan);for(const y of J.boSung||[])await conv(y.files);for(const x of J.lanNop||[]){await conv(x.files);await conv(x.traFiles);for(const y of x.boSung||[])await conv(y.files)}}}
+    for(const h of cp){for(const k of ['cccd','giayTo','bienNhan','soMoi','dinhKem','tdFiles','tdDon','tdKQ','scanNop','nyFiles','tbThueFiles','dongThueFiles'])await conv(h[k]);for(const a of Object.values(h.ckFiles||{}))await conv(a);for(const t of h.viec||[])await conv(t.files);for(const x of h.lanNop||[]){await conv(x.files);await conv(x.traFiles);for(const y of x.boSung||[])await conv(y.files)}for(const y of h.boSung||[])await conv(y.files);for(const J of h.loaiThem||[]){await conv(J.bienNhan);await conv(J.nyFiles);await conv(J.tbThueFiles);await conv(J.dongThueFiles);for(const y of J.boSung||[])await conv(y.files);for(const x of J.lanNop||[]){await conv(x.files);await conv(x.traFiles);for(const y of x.boSung||[])await conv(y.files)}}}
     return JSON.stringify({app:'ho-so-so-do',ngay:new Date().toISOString(),hoSo:cp,files})};
   $('#bx').onclick=async()=>{$('#bm').textContent='Đang tạo file sao lưu…';try{const files={};for(const [fid,b] of await fall())files[fid]=await toData(b);await saveShare('sao-luu-ho-so-'+todayStr()+'.json',JSON.stringify({app:'ho-so-so-do',ngay:new Date().toISOString(),hoSo:[...rows.values()],files}));$('#bm').textContent='Đã tạo file sao lưu.';try{localStorage.setItem('hoso-last-backup',todayStr())}catch{}}catch(e){$('#bm').textContent='Chưa tạo được: '+(e&&e.message||e)}};
   $('#bc').onclick=e=>copy(json(),e.currentTarget);
@@ -1015,7 +1108,7 @@ const OPTS={loai:TT,coSo:[['co','Có sổ đỏ cũ'],['khac','Chưa có sổ, c
 const FM=[['id','Mã hồ sơ (không sửa)'],['chuHo','Chủ hộ'],['sdt','SĐT chủ hộ'],['soCCCD','Số CCCD'],['diaChi','Địa chỉ'],['soTo','Tờ bản đồ'],['soThua','Thửa đất'],['dienTich','Diện tích'],['viTri','Vị trí'],
  ['loai','Loại hồ sơ','o'],['tinhTrang','Tình trạng ban đầu'],['coSo','Giấy tờ đất hiện có','o'],['ghiChuGT','Ghi chú giấy tờ'],
  ['tdTT','Trích đo','o'],['tdNgayMoi','Ngày mời đo','d'],['tdNgayDo','Ngày hẹn đo','d'],['tdNgayXong','Ngày có trích đo','d'],['tdDonVi','Đơn vị đo'],['tdCanBo','Cán bộ đo'],['tdSdt','SĐT cán bộ đo'],['tdGhiChu','Ghi chú đo'],
- ['trangThai','Trạng thái','o'],['ngayNop','Ngày nộp (lần hiện tại)','d'],['ngayHen','Ngày hẹn lấy sổ','d'],['ngayCoSo','Ngày có sổ','d'],['noiNop','Nơi nộp'],['soBN','Số biên nhận'],['canBo','Cán bộ thụ lý'],['sdtCB','SĐT cán bộ'],
+ ['trangThai','Trạng thái','o'],['ngayNop','Ngày nộp (lần hiện tại)','d'],['ngayHen','Ngày hẹn lấy sổ','d'],['ngayCoSo','Ngày có sổ','d'],['noiNop','Nơi nộp'],['soBN','Số biên nhận'],['canBo','Cán bộ thụ lý'],['sdtCB','SĐT cán bộ'],['nyBD','Ngày bắt đầu niêm yết','d'],['nyKT','Ngày kết thúc niêm yết','d'],['nyXong','Ngày biên bản kết thúc niêm yết','d'],['tbThueNgay','Ngày nhận thông báo thuế','d'],['tbThueHan','Hạn nộp thuế','d'],['dongThueNgay','Ngày đóng thuế xong','d'],
  ['phiDV','Phí dịch vụ','m'],['chiHo','Chi hộ','m'],['daThu','Đã thu','m'],['lePhi','Lệ phí','m'],['thue','Thuế','m'],['phiTD','Phí trích đo','m'],['chiKhac','Chi phí khác','m'],['chiKhacGhi','Nội dung chi khác'],['tLePhi','Lệ phí đã trả','b'],['tThue','Thuế đã trả','b'],['tPhiTD','Phí trích đo đã trả','b'],['tChiKhac','Chi khác đã trả','b'],['ghiChu','Ghi chú chung']];
 const FV=[['hoId','Mã hồ sơ'],['chuHo','Chủ hộ (để đọc)'],['id','Mã việc (không sửa)'],['ngay','Ngày phát sinh','d'],['noiDung','Nội dung'],['han','Hạn xử lý','d'],['canBo','Cán bộ'],['sdt','SĐT'],['xong','Đã xong','b'],['ketQua','Ghi chú kết quả']];
 const FL=[['hoId','Mã hồ sơ'],['chuHo','Chủ hộ (để đọc)'],['id','Mã lần nộp (không sửa)'],['ngayNop','Ngày nộp','d'],['ngayHen','Ngày hẹn','d'],['ngayTra','Ngày bị trả','d'],['soBN','Số biên nhận'],['noiNop','Nơi nộp'],['canBo','Cán bộ'],['lyDo','Lý do bị trả']];
