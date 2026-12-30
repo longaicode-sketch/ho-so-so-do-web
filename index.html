@@ -154,7 +154,7 @@ textarea.f{min-height:80px;resize:vertical}
 .due span{flex:1 1 160px;font-size:14px;color:var(--mut)}
 .files{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .th{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--pan2);box-shadow:var(--sh)}
-.th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.th img{width:100%;height:100%;object-fit:contain;background:light-dark(#fff,#1d1f23);display:block;cursor:zoom-in}
 .th a,.th audio{display:grid;place-items:center;width:100%;height:100%;padding:6px;font-size:12px;text-align:center;color:var(--ink);text-decoration:none;word-break:break-word}
 .th.au{width:220px}.th.au audio{height:40px;margin-top:28px;padding:0}
 .th .nm{position:absolute;left:0;right:0;top:0;font-size:11px;padding:3px 30px 3px 6px;background:var(--pan);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -189,8 +189,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
 #ovl.on,#lock.on{display:grid}
 #ovl img{max-width:100%;max-height:82vh;border-radius:10px}
 #zv{position:fixed;inset:0;z-index:70;background:#0b0b0c;display:flex;flex-direction:column}
-#zv .zst{flex:1;overflow:hidden;display:grid;place-items:center;touch-action:none;cursor:grab;user-select:none}
-#zv .zst img{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform;-webkit-user-drag:none}
+#zv .zst{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+#zv .zst img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-orientation:from-image;transform-origin:center center;will-change:transform;-webkit-user-drag:none}
 #zv .zbar{display:flex;gap:6px;justify-content:center;align-items:center;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#161618;flex-wrap:wrap}
 #zv .zbar button{min-width:46px;height:46px;border-radius:12px;border:0;background:#2a2a2e;color:#fff;font-size:22px;font-weight:600;cursor:pointer}
 #zv .zbar button[data-z=x]{background:#c8371e}
@@ -951,7 +951,8 @@ function showImg(x,list){if(!x)return;
   V.innerHTML=`<div class="zst"><img alt="Ảnh giấy tờ" draggable="false"></div><div class="zbar"><button data-z="prev" aria-label="Ảnh trước">‹</button><span class="zn"></span><button data-z="next" aria-label="Ảnh sau">›</button><button data-z="out" aria-label="Thu nhỏ">−</button><button data-z="in" aria-label="Phóng to">+</button><button data-z="rot" aria-label="Xoay">⟳</button><button data-z="fit" aria-label="Vừa màn hình">1:1</button><button data-z="share" aria-label="Chia sẻ" title="Chia sẻ">${SHI}</button><button data-z="x" aria-label="Đóng">✕</button></div>`;
   document.body.appendChild(V);const st=V.querySelector('.zst'),im=V.querySelector('img');
   let sc=1,tx=0,ty=0,rot=0;const P=new Map();let pinch=null,drag=null,lastTap=0;
-  const apply=()=>{im.style.transform=`translate(${tx}px,${ty}px) scale(${sc}) rotate(${rot}deg)`};
+  const fitR=()=>{if(!(rot%180))return 1;const W=st.clientWidth,H=st.clientHeight,nw=im.naturalWidth||W,nh=im.naturalHeight||H,s0=Math.min(W/nw,H/nh),cw=nw*s0,ch=nh*s0;return Math.min(1,W/ch,H/cw)};
+  const apply=()=>{im.style.transform=`translate(${tx}px,${ty}px) scale(${sc*fitR()}) rotate(${rot}deg)`};im.addEventListener('load',()=>apply());addEventListener('resize',apply);
   const clampS=v=>Math.min(8,Math.max(1,v));
   const zoomAt=(ns,cx,cy)=>{ns=clampS(ns);const r=st.getBoundingClientRect();const ox=cx-r.left-r.width/2,oy=cy-r.top-r.height/2;tx=ox-(ox-tx)*ns/sc;ty=oy-(oy-ty)*ns/sc;sc=ns;if(sc===1){tx=0;ty=0}apply()};
   const show=()=>{sc=1;tx=0;ty=0;rot=0;apply();im.src=src(list[k])||'';V.querySelector('.zn').textContent=list.length>1?(k+1)+' / '+list.length:'';V.querySelectorAll('[data-z=prev],[data-z=next]').forEach(b=>b.style.visibility=list.length>1?'visible':'hidden')};
