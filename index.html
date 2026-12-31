@@ -451,6 +451,18 @@ textarea.f{min-height:88px}
   .th{width:64px!important;height:64px!important}
 }
 .lyd .lydf{display:block;margin-top:8px;font-size:12.5px;color:var(--mut)}.lyd .lydf textarea{min-height:52px;background:#fff}
+.th>button[data-a=delf],.th>button.shb{display:none!important}
+.th{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.th img{-webkit-user-drag:none}
+.th a.fo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;cursor:pointer}
+.th a.fo .fi{background:#d63a2e;color:#fff;font-weight:800;font-size:11px;border-radius:6px;padding:2px 6px}
+.th a.fo .fn{font-size:10.5px;line-height:1.2;max-height:2.4em;overflow:hidden;word-break:break-word}.th a.fo small{display:none}
+.th.lp{outline:3px solid var(--brand);outline-offset:1px}
+#thm{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+#thm .bx{background:var(--pan,#fff);width:min(420px,100%);border-radius:18px 18px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.2)}
+#thm .t{font-size:13px;color:var(--mut);padding:6px 8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thm button{display:block;width:100%;text-align:left;font-size:16px;padding:14px 12px;border:0;background:none;border-radius:10px;color:var(--ink)}
+#thm button:active{background:#eef1f5}#thm button.del{color:#d63a2e}
+@media(min-width:701px){#thm{align-items:center}#thm .bx{border-radius:16px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -513,7 +525,7 @@ textarea.f{min-height:88px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APPV='2.9.3',APPVD='31/12/2026';
+const APPV='2.9.4',APPVD='31/12/2026';
 const LS='hoso-so-do-v1',PIN='hoso-so-do-pin';
 const loais=h=>[h.loai,...(h.loaiThem||[]).map(x=>x.loai)].filter(Boolean);
 const loaiTxt=h=>loais(h).map(l=>(TT.find(x=>x[0]===l)||['',''])[1]).filter(Boolean).join(' + ');
@@ -688,12 +700,28 @@ const fld=(f,lab,v,type='text',cls='',ex='')=>type==='date'?`<label class="${cls
 const mnyT=(f,lab,h)=>{const t=(PSK.find(x=>x[0]===f)||[])[1];return `<div class="mt2">${mny(f,lab,h[f])}<label class="paid${h[t]?' on':''}"><input type="checkbox" data-pf="${t}"${h[t]?' checked':''}> Đã trả</label></div>`};
 const mny=(f,lab,v)=>fld(f,lab,v?num(v).toLocaleString('vi-VN'):'','text','',' inputmode="numeric" data-money="1"');
 const area=(f,lab,v,ph='',cls='full',attr='data-f')=>`<label class="${cls}">${lab}<div class="mt"><textarea class="f" ${attr}="${f}" placeholder="${esc(ph)}">${esc(v)}</textarea><button type="button" class="mic" data-mic aria-label="Nói để nhập chữ">${MIC}</button></div></label>`;
+
+// chạm 1 lần = mở; giữ lâu (hoặc chuột phải) = menu Mở / Chia sẻ / Xoá
+(()=>{let tm=null,sx=0,sy=0,eat=false,eatT=0,cur=null;
+const menu=th=>{eat=true;th.classList.add('lp');const nm=(th.querySelector('img')?.alt)||(th.querySelector('.fn,.nm')?.textContent)||'Tệp';
+  const M=document.createElement('div');M.id='thm';M.innerHTML=`<div class="bx"><div class="t">${esc(nm)}</div><button data-m="o">Mở / xem</button><button data-m="s">Chia sẻ</button><button data-m="d" class="del">Xoá</button><button data-m="x">Đóng</button></div>`;
+  document.body.appendChild(M);const close=()=>{M.remove();th.classList.remove('lp')};
+  M.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.m;if(e.target===M||k){close();eat=false;eatT=0;
+    if(k==='o'){const o=th.querySelector('img[data-zoom],a[data-fo],a[href]');if(o)o.click();else{const au=th.querySelector('audio');au&&au.play()}}
+    else if(k==='s')th.querySelector('button.shb')?.click();else if(k==='d')th.querySelector('button[data-a=delf]')?.click()}})};
+document.addEventListener('pointerdown',e=>{const th=e.target.closest&&e.target.closest('.files .th');if(!th||e.target.closest('audio'))return;cur=th;sx=e.clientX;sy=e.clientY;clearTimeout(tm);tm=setTimeout(()=>{tm=null;navigator.vibrate&&navigator.vibrate(20);menu(th)},480)},true);
+document.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(tm);tm=null}},true);
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{clearTimeout(tm);tm=null;if(eat){eat=false;eatT=Date.now()+450}},true));
+document.addEventListener('contextmenu',e=>{const th=e.target.closest&&e.target.closest('.files .th');if(!th)return;e.preventDefault();if(!document.getElementById('thm')){clearTimeout(tm);tm=null;menu(th);if(e.pointerType!=='touch'&&!(e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents))eat=false}},true);
+document.addEventListener('click',e=>{if(eat||Date.now()<eatT){eat=false;eatT=0;e.preventDefault();e.stopImmediatePropagation()}},true);
+})();
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-fo]');if(!a||!window.openFileX)return;e.preventDefault();const [p,i]=a.dataset.fo.split('|');const h=jv(rows.get(openId));try{window.openFileX((getArr(h,p)||[])[+i])}catch(er){note('Chưa mở được file: '+(er&&er.message||er))}});
 const urls=new Map();
 const src=x=>x.fid?(urls.get(x.fid)||phImg(x.fid)):x.id?'/_blob/'+encodeURIComponent(x.id):(x.data&&/^data:(image|audio)\//.test(x.data)?x.data:'');
 function filesHtml(arr,path,acc='image/*,application/pdf,audio/*,video/*',lab='+ Ảnh / file / ghi âm'){
   return `<div class="files">${(arr||[]).map((x,i)=>{const t=x.type||'image/jpeg',s=esc(src(x)),nm=esc(x.name||'');
-    const body=t.startsWith('image/')?`<img src="${s}" alt="${nm||'Ảnh'}" data-zoom="${path}|${i}" loading="lazy">`:t.startsWith('audio/')?`<div class="nm">${nm||'Ghi âm'}</div><audio controls preload="none" src="${s}"></audio>`:`<a href="${s}" target="_blank" rel="noopener">${t.includes('pdf')?'PDF':'File'}<br>${nm}</a>`;
-    return `<div class="th${t.startsWith('audio/')?' au':''}">${body}<button data-a="delf" data-p="${path}" data-i="${i}" aria-label="Xoá">×</button><button class="shb" data-a="shf" data-p="${path}" data-i="${i}" aria-label="Chia sẻ" title="Chia sẻ">${SHI}</button></div>`}).join('')}<label class="add">Chụp ảnh<input type="file" accept="image/*" capture="environment" data-up="${path}"></label><label class="add">${lab}<input type="file" accept="${acc}" multiple data-up="${path}"></label></div>`;
+    const body=t.startsWith('image/')?`<img src="${s}" alt="${nm||'Ảnh'}" data-zoom="${path}|${i}" loading="lazy">`:t.startsWith('audio/')?`<div class="nm">${nm||'Ghi âm'}</div><audio controls preload="none" src="${s}"></audio>`:`<a class="fo" href="${s}" target="_blank" rel="noopener" data-fo="${path}|${i}"><span class="fi">${t.includes('pdf')?'PDF':(nm.split('.').pop()||'FILE').slice(0,4).toUpperCase()}</span><span class="fn">${nm||'Tệp đính kèm'}</span></a>`;
+        return `<div class="th${t.startsWith('audio/')?' au':''}">${body}<button data-a="delf" data-p="${path}" data-i="${i}" aria-label="Xoá">×</button><button class="shb" data-a="shf" data-p="${path}" data-i="${i}" aria-label="Chia sẻ" title="Chia sẻ">${SHI}</button></div>`}).join('')}<label class="add">Chụp ảnh<input type="file" accept="image/*" capture="environment" data-up="${path}"></label><label class="add">${lab}<input type="file" accept="${acc}" multiple data-up="${path}"></label></div>`;
 }
 const TD=[['','— Chọn —'],['chua','Chưa mời đo'],['moi','Đã mời, chờ đo'],['dado','Đã đo, chờ bản trích đo'],['xong','Đã có bản trích đo'],['khong','Không cần trích đo']];
 const tdWait=h=>h.tdTT==='moi'&&h.tdNgayDo;
@@ -1173,6 +1201,8 @@ async function shareBlob(nm,b){
   if(typeof dl!=='undefined'&&dl&&dl.save){try{await dl.save({filename:nm,data:b});note('Trình xem này không mở được bảng chia sẻ, em đã tải file “'+nm+'” về máy để anh gửi đi.');return}catch{}}
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nm;document.body.appendChild(a);a.click();a.remove();note('Đã tải “'+nm+'” về máy. Máy này không mở được bảng chia sẻ, anh gửi file đó qua Zalo hoặc email nhé.');
 }
+window.openFileX=native?async function(x){if(!x)return;const u=src(x);if(!u){note('File đang tải về, anh thử lại sau vài giây.');return}setSync('Đang mở file…');const b=await (await fetch(u)).blob();const nm=fileName(x,b);const FO=P('FileOpener');
+  if(FO&&FS){const du=await toData(b);await FS.writeFile({path:nm,data:du.slice(du.indexOf(',')+1),directory:'CACHE'});const {uri}=await FS.getUri({path:nm,directory:'CACHE'});try{await FO.open({filePath:uri,contentType:b.type||x.type||'application/pdf',openWithDefault:true})}catch(e){await shareBlob(nm,b)}}else await shareBlob(nm,b);setSync('')}:null;
 async function shareItem(x){if(!x)return;
   try{const u=src(x);if(!u){note('Ảnh/file này đang tải về, anh thử lại sau vài giây.');return}
     setSync('Đang chuẩn bị chia sẻ…');const b=await (await fetch(u)).blob();await shareBlob(fileName(x,b),b);setSync('')}
