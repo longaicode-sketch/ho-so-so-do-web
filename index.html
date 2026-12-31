@@ -450,6 +450,7 @@ textarea.f{min-height:88px}
   .subb{padding:10px!important;border-radius:14px!important}
   .th{width:64px!important;height:64px!important}
 }
+.lyd .lydf{display:block;margin-top:8px;font-size:12.5px;color:var(--mut)}.lyd .lydf textarea{min-height:52px;background:#fff}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -512,7 +513,7 @@ textarea.f{min-height:88px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APPV='2.9',APPVD='31/12/2026';
+const APPV='2.9.1',APPVD='31/12/2026';
 const LS='hoso-so-do-v1',PIN='hoso-so-do-pin';
 const loais=h=>[h.loai,...(h.loaiThem||[]).map(x=>x.loai)].filter(Boolean);
 const loaiTxt=h=>loais(h).map(l=>(TT.find(x=>x[0]===l)||['',''])[1]).filter(Boolean).join(' + ');
@@ -853,7 +854,7 @@ function renderDet(){
   <div class="sec"><h3><i class="ic c6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></i>Nộp hồ sơ${(h.lanNop||[]).length?` <span class="pill qua">Đang ở lần ${lanCur(h)}</span>`:''}</h3>${(h.loaiThem||[]).length?`<div class="jobs">${[0,...h.loaiThem.map((_,i)=>i+1)].map(k=>{const o=jobAt(h.__raw||h,k),i1=info1(o);return `<button class="job ${i1.lv}" data-a="job" data-j="${k}" aria-pressed="${k===jobIdx}">${ico(k?((h.loaiThem||[])[k-1]||{}).loai:h.loai,'tico jb')}<b>${esc(jobName(h,k))}</b><span>${esc(STN[o.trangThai]||'Chưa nộp')}${(o.lanNop||[]).length?' · lần '+lanCur(o):''}</span></button>`}).join('')}</div><p class="hint" style="margin:0 0 10px">Mỗi việc có phần nộp hồ sơ, lần nộp, bổ sung và ngày hẹn riêng. Bấm vào từng việc để xem và sửa.</p>`:''}<div id="tdWarn">${tdWarnHtml(h)}</div>
    ${(h.lanNop||[]).length?`<div id="lans">${h.lanNop.map(lanHtml).join('')}</div>`:''}
    <div class="lan cur"><div class="lanh">${ico((h.__job?((h.loaiThem||[])[h.__job-1]||{}).loai:h.loai),'tico')}<b>${(h.loaiThem||[]).length?esc(jobName(h,h.__job||0))+' · ':''}Nộp lần ${lanCur(h)}</b>${(h.lanNop||[]).length?'<span class="pill xa">Lần hiện tại</span>':''}${(h.boSung||[]).length?`<span class="pill sap">Bổ sung ${h.boSung.length} lần</span>`:''}</div>
-   ${(()=>{const pv=(h.lanNop||[]).slice(-1)[0];return pv?`<div class="lyd">Nộp lại vì lần ${h.lanNop.length} bị trả${pv.ngayTra?' ngày '+vn(pv.ngayTra):''}.${pv.lyDo?' Lý do: '+esc(pv.lyDo):''}<div class="lab" style="margin-top:6px">Ảnh / file thông báo trả lần ${h.lanNop.length}</div>${filesHtml(pv.traFiles,'lt:'+(h.lanNop.length-1),undefined,'+ Chụp / đính kèm phiếu trả')}</div>`:''})()}
+   ${(()=>{const pv=(h.lanNop||[]).slice(-1)[0];return pv?`<div class="lyd" data-li="${h.lanNop.length-1}">Nộp lại vì lần ${h.lanNop.length} bị trả${pv.ngayTra?' ngày '+vn(pv.ngayTra):''}.${area('lyDo','Lý do bị trả lần '+h.lanNop.length+' (sửa được)',pv.lyDo,'VD: thiếu mã số thuế, sai diện tích…','full lydf','data-lf')}<div class="lab" style="margin-top:6px">Ảnh / file thông báo trả lần ${h.lanNop.length}</div>${filesHtml(pv.traFiles,'lt:'+(h.lanNop.length-1),undefined,'+ Chụp / đính kèm phiếu trả')}</div>`:''})()}
    <div class="g"><label>Trạng thái<select class="f" data-f="trangThai">${opt(ST,h.trangThai)}</select></label>
    ${fld('ngayNop','Ngày nộp lần '+lanCur(h),h.ngayNop,'date')}${fld('ngayHen','Ngày hẹn lấy sổ',h.ngayHen,'date')}${fld('ngayCoSo','Ngày có sổ',h.ngayCoSo,'date')}
    ${fld('noiNop','Nơi nộp (VPĐK, một cửa…)',h.noiNop)}${fld('soBN','Số biên nhận / mã hồ sơ',h.soBN)}
@@ -976,7 +977,7 @@ $('#det').addEventListener('input',e=>{
     if(t.dataset.bf==='ngayXong'&&t.value&&h.trangThai==='bosung'&&h.boSung.every(y=>y.ngayXong)){h.trangThai='nop';const c=document.querySelector('[data-f=trangThai]');if(c)c.value='nop';setSync('Đã bổ sung xong, chuyển lại “Đã nộp”')}
     if(t.dataset.bf!=='lyDo'){box.querySelector('.chk').outerHTML=bsHead(x,bi);box.style.borderLeftColor=x.ngayXong?'#22a06b':'#f59e0b'}refreshStep(h);refreshDue();renderList();return}
   if(t.dataset.lt){const x=(h.loaiThem||[])[+t.dataset.lt];if(!x)return;x[t.dataset.k]=t.dataset.money?(num(t.value)?String(num(t.value)):''):t.value;touch(h);if(t.dataset.money){refreshDue();renderList();return}if(t.dataset.k==='loai'){const d=$('#det'),y=d.scrollTop;renderDet();d.scrollTop=y}renderList();return}
-  if(t.dataset.lf){const x=(h.lanNop||[])[+t.closest('[data-li]').dataset.li];if(x){x[t.dataset.lf]=t.value;touch(h);renderList()}return}
+  if(t.dataset.lf){const li=t.closest('[data-li]').dataset.li,x=(h.lanNop||[])[+li];if(x){x[t.dataset.lf]=t.value;touch(h);document.querySelectorAll(`[data-li="${li}"] [data-lf="${t.dataset.lf}"]`).forEach(o=>{if(o!==t)o.value=t.value});renderList()}return}
   if(t.dataset.tf){const box=t.closest('[data-ti]'),i=+box.dataset.ti,v=h.viec[i];if(!v)return;v[t.dataset.tf]=t.type==='checkbox'?t.checked:t.value;touch(h);renderList();refreshDue();
     if(t.type==='checkbox'||t.dataset.tf==='han')box.outerHTML=taskHtml(v,i)}
 });
