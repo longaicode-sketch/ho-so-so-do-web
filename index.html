@@ -513,7 +513,7 @@ textarea.f{min-height:88px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APPV='2.9.2',APPVD='31/12/2026';
+const APPV='2.9.3',APPVD='31/12/2026';
 const LS='hoso-so-do-v1',PIN='hoso-so-do-pin';
 const loais=h=>[h.loai,...(h.loaiThem||[]).map(x=>x.loai)].filter(Boolean);
 const loaiTxt=h=>loais(h).map(l=>(TT.find(x=>x[0]===l)||['',''])[1]).filter(Boolean).join(' + ');
@@ -689,7 +689,7 @@ const mnyT=(f,lab,h)=>{const t=(PSK.find(x=>x[0]===f)||[])[1];return `<div class
 const mny=(f,lab,v)=>fld(f,lab,v?num(v).toLocaleString('vi-VN'):'','text','',' inputmode="numeric" data-money="1"');
 const area=(f,lab,v,ph='',cls='full',attr='data-f')=>`<label class="${cls}">${lab}<div class="mt"><textarea class="f" ${attr}="${f}" placeholder="${esc(ph)}">${esc(v)}</textarea><button type="button" class="mic" data-mic aria-label="Nói để nhập chữ">${MIC}</button></div></label>`;
 const urls=new Map();
-const src=x=>x.fid?(urls.get(x.fid)||(needFile(x.fid),'')):x.id?'/_blob/'+encodeURIComponent(x.id):(x.data&&/^data:(image|audio)\//.test(x.data)?x.data:'');
+const src=x=>x.fid?(urls.get(x.fid)||phImg(x.fid)):x.id?'/_blob/'+encodeURIComponent(x.id):(x.data&&/^data:(image|audio)\//.test(x.data)?x.data:'');
 function filesHtml(arr,path,acc='image/*,application/pdf,audio/*,video/*',lab='+ Ảnh / file / ghi âm'){
   return `<div class="files">${(arr||[]).map((x,i)=>{const t=x.type||'image/jpeg',s=esc(src(x)),nm=esc(x.name||'');
     const body=t.startsWith('image/')?`<img src="${s}" alt="${nm||'Ảnh'}" data-zoom="${path}|${i}" loading="lazy">`:t.startsWith('audio/')?`<div class="nm">${nm||'Ghi âm'}</div><audio controls preload="none" src="${s}"></audio>`:`<a href="${s}" target="_blank" rel="noopener">${t.includes('pdf')?'PDF':'File'}<br>${nm}</a>`;
@@ -1586,11 +1586,11 @@ function fbInit(){
 const authReady=()=>new Promise(ok=>{const un=FB.onAuthStateChanged(fauth,u=>{un();ok(u)})});
 async function googleSignIn(){
   if(FA){const r=await FA.signInWithGoogle({scopes:[DRIVE],skipNativeAuth:true});const c=r.credential||{};
-    if(c.accessToken){dTok=c.accessToken;dExp=Date.now()+50*60e3}
+    if(c.accessToken){dTok=c.accessToken;dExp=Date.now()+50*60e3;try{localStorage.setItem('hoso-dtok',JSON.stringify([dTok,dExp]))}catch{}}
     if(!fauth.currentUser)await FB.signInWithCredential(fauth,FB.GoogleAuthProvider.credential(c.idToken,c.accessToken));return}
   const p=new FB.GoogleAuthProvider();p.addScope(DRIVE);p.setCustomParameters({prompt:'select_account'});
   const r=fauth.currentUser?await FB.reauthenticateWithPopup(fauth.currentUser,p):await FB.signInWithPopup(fauth,p);
-  const c=FB.GoogleAuthProvider.credentialFromResult(r);if(c&&c.accessToken){dTok=c.accessToken;dExp=Date.now()+50*60e3;try{sessionStorage.setItem('hoso-dtok',JSON.stringify([dTok,dExp]))}catch{}}
+  const c=FB.GoogleAuthProvider.credentialFromResult(r);if(c&&c.accessToken){dTok=c.accessToken;dExp=Date.now()+50*60e3;try{localStorage.setItem('hoso-dtok',JSON.stringify([dTok,dExp]))}catch{}}
 }
 function loginScreen(err){
   return new Promise(ok=>{
@@ -1603,10 +1603,10 @@ async function cloudStart(){
   fbInit();let u=await authReady();
   while(!u){u=await loginScreen();}
   UID=u.uid;EMAIL=u.email||'';lockLoading();
-  try{const t=JSON.parse(sessionStorage.getItem('hoso-dtok')||'null');if(t&&t[1]>Date.now()){dTok=t[0];dExp=t[1]}}catch{}
+  try{const t=JSON.parse(localStorage.getItem('hoso-dtok')||'null');if(t&&t[1]>Date.now()){dTok=t[0];dExp=t[1]}}catch{}
   dbH={collection:n=>({onSnapshot:(a,b)=>FB.onSnapshot(ucol(n),{includeMetadataChanges:true},a,b),doc:id=>({set:o=>FB.setDoc(udoc(n,id),clean(o))})})};
   store={put:async o=>{await FB.setDoc(udoc('hoso',o.id),clean(o));schedNotif()},del:async id=>{await FB.deleteDoc(udoc('hoso',id));schedNotif()}};
-  FB.onSnapshot(ucol('tep'),sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')tepMap.delete(c.doc.id);else tepMap.set(c.doc.id,c.doc.data())});pushSoon()});
+  FB.onSnapshot(ucol('tep'),sn=>{sn.docChanges().forEach(c=>{if(c.type==='removed')tepMap.delete(c.doc.id);else tepMap.set(c.doc.id,c.doc.data())});pushSoon();clearTimeout(window.__tpT);window.__tpT=setTimeout(()=>{if(openId&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#det')))renderDet()},600)});
   await new Promise(ok=>{let first=true;
     FB.onSnapshot(ucol('hoso'),{includeMetadataChanges:true},sn=>{
       let ch=false,openCh=false;
@@ -1666,10 +1666,20 @@ async function driveBackup(inter){
   await dfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd},inter);
   try{localStorage.setItem('hoso-drive-bk-'+UID,String(Date.now()));localStorage.setItem('hoso-last-backup',todayStr())}catch{}return nm}
 async function autoDriveBackup(){try{const t=+localStorage.getItem('hoso-drive-bk-'+UID)||0;if(!rows.size||Date.now()-t<20*3600e3)return;await driveBackup(false);setSync('Đã tự sao lưu lên Google Drive')}catch(e){}}
-function driveBanner(){
-  const n=$('#note');n.innerHTML='Cần kết nối Google Drive để đồng bộ ảnh. <button class="btn sm pri" id="dcn">Kết nối Drive</button>';n.style.display='block';
-  $('#dcn').onclick=async()=>{try{await googleSignIn();note('');dWarn=false;loading.clear();pushFiles(true);if(openId)renderDet()}catch(e){note('Chưa kết nối được Drive: '+(e&&e.message||e))}};
+async function driveFix(){try{await googleSignIn();note('');dWarn=false;loading.clear();await pushFiles(true);if(openId)renderDet()}catch(e){note('Chưa kết nối được Drive: '+(e&&e.message||e))}}
+async function driveBanner(){
+  let k=0;try{k=(await fall()).filter(([f])=>!tepMap.has(f)).length}catch{}
+  const n=$('#note');n.innerHTML='Cần kết nối Google Drive để '+(k?'đẩy <b>'+k+' ảnh</b> của máy này lên cho máy khác xem, và ':'')+'xem ảnh chụp từ máy khác. <button class="btn sm pri" id="dcn">Kết nối Drive</button>';n.style.display='block';
+  $('#dcn').onclick=driveFix;
 }
+// ảnh chưa có trong máy: hiện ô chờ thay vì ảnh lỗi
+const PHC=new Map();
+function phSvg(t1,t2){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><!--gcnph--><rect width="160" height="160" fill="#eef2f6"/><path d="M58 62h44l6 8h14v42H38V70h14z" fill="none" stroke="#7b8a9a" stroke-width="5" stroke-linejoin="round"/><circle cx="80" cy="91" r="12" fill="none" stroke="#7b8a9a" stroke-width="5"/><text x="80" y="134" font-family="sans-serif" font-size="15" text-anchor="middle" fill="#334">${t1}</text><text x="80" y="152" font-family="sans-serif" font-size="12" text-anchor="middle" fill="#667">${t2}</text></svg>`)}
+function phImg(fid){const m=tepMap.get(fid);
+  if(!m||!m.d)return phSvg('Chưa lên Drive','mở app ở máy đã chụp');
+  needFile(fid);return dTok&&Date.now()<dExp?phSvg('Đang tải ảnh…','từ Google Drive'):phSvg('Bấm để tải ảnh','kết nối Google Drive')}
+document.addEventListener('click',e=>{const im=e.target.closest&&e.target.closest('img[data-zoom]');if(!im||!(im.getAttribute('src')||'').includes('gcnph'))return;e.preventDefault();e.stopImmediatePropagation();
+  const m=decodeURIComponent(im.getAttribute('src'));if(m.includes('Chưa lên Drive')){note('Ảnh này chưa được đẩy lên Drive. Anh mở app GCN trên máy đã chụp ảnh, bấm “Kết nối Drive” nếu app hỏi, ảnh sẽ tự lên.');return}driveFix()},true);
 
 // --- storage (IndexedDB trong máy)
 const idb=new Promise((ok,no)=>{const r=indexedDB.open('hoso-so-do',1);r.onupgradeneeded=()=>{r.result.createObjectStore('hoso',{keyPath:'id'});r.result.createObjectStore('files')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
